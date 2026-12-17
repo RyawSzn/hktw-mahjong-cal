@@ -31,12 +31,6 @@ cd hktw-mahjong-cal
 依作業系統選擇以下方式直接開啟 `index.html`：
 
 - **Windows**：在檔案總管雙擊 `index.html`，或拖曳至 Chrome／Edge／Firefox 開啟。
-- **WSL**：於專案目錄執行以下指令以 Windows 預設瀏覽器開啟（或用 `explorer.exe .` 開啟資料夾）：
-
-   ```sh
-   explorer.exe index.html
-   ```
-
 - **macOS**：於終端機執行 `open index.html`，或在 Finder 雙擊開啟。
 - **Linux 桌面**：於終端機執行 `xdg-open index.html`。
 - **手機／平板離線使用**：將 `index.html` 傳送至 iOS「檔案」App 或 Android 下載資料夾，以 Safari／Chrome 開啟即可於牌枱旁離線計番。
