@@ -28,6 +28,20 @@ const GLYPHS = range(42).map((t) =>
 );
 const BACK_GLYPH = String.fromCodePoint(0x1f02b);
 
+function pack_codes(tiles) {
+   const out = [];
+   for (let i = 0; i < tiles.length; ) {
+      const unit = tiles[i] >= 34 ? "q" : "mpsf"[suit(tiles[i])];
+      let digits = "";
+      while (i < tiles.length && (tiles[i] >= 34 ? "q" : "mpsf"[suit(tiles[i])]) === unit) {
+         digits += tiles[i] >= 34 ? tiles[i] - 33 : rank(tiles[i]);
+         i++;
+      }
+      out.push(digits + unit);
+   }
+   return out.join(" ");
+}
+
 function parse_hand(input) {
    if (input.length > 300) throw Error("牌碼過長");
    const before = [],
@@ -787,4 +801,238 @@ function calculate(hand, book, options = {}, overrides = {}) {
    }
    delete best.first_row;
    return best;
+}
+
+const ODD_SETS = [];
+for (let a = 0; a < 9; a++)
+   for (let b = a + 3; b < 9; b++)
+      for (let c = b + 3; c < 9; c++) ODD_SETS.push([a, b, c]);
+
+/** Generate a valid random 17-tile winning hand code covering standard and special patterns. */
+function random_hand(rng = Math.random) {
+   const rand = (n) => Math.floor(rng() * n);
+   const pick = (xs) => xs[rand(xs.length)];
+   const shuffle = (xs) => {
+      const a = [...xs];
+      for (let i = a.length - 1; i > 0; i--) {
+         const j = rand(i + 1);
+         [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+   };
+   for (let attempt = 0; attempt < 40; attempt++) {
+      const counts = Array(42).fill(0);
+      const fixed = [];
+      const loose = [];
+      let melds = 0;
+      const take = (ts) => {
+         const next = [...counts];
+         for (const t of ts) if (++next[t] > (t < 34 ? 4 : 1)) return false;
+         for (let i = 0; i < 42; i++) counts[i] = next[i];
+         return true;
+      };
+      const add_meld = (tiles, mode = "concealed") => {
+         if (mode === "concealed") {
+            loose.push(...tiles);
+         } else if (mode === "open") {
+            let shown = [...tiles];
+            if (is_run(tiles)) {
+               const i = rand(3);
+               shown = [tiles[i], ...sorted_tiles(tiles.filter((_, j) => j !== i))];
+            }
+            fixed.push({ shown, open: true });
+         } else {
+            fixed.push({ shown: [...tiles], open: mode === "open_kong" });
+         }
+         melds++;
+      };
+      const try_meld = (tiles, mode = "concealed") => {
+         if (!take(tiles)) return false;
+         add_meld(tiles, mode);
+         return true;
+      };
+      const fill_melds = (pool, modes, chow_rate = 0.72) => {
+         const chows = pool.filter((t) => t < 27 && rank(t) <= 7 && pool.includes(t + 1) && pool.includes(t + 2));
+         for (let k = 0; k < 40 && melds < 5; k++) {
+            const mode = modes(melds);
+            if (mode !== "open_kong" && mode !== "dark_kong" && chows.length && rng() < chow_rate) {
+               const t = pick(chows);
+               try_meld([t, t + 1, t + 2], mode);
+            } else {
+               const t = pick(pool);
+               const n = mode === "open_kong" || mode === "dark_kong" ? 4 : 3;
+               try_meld(Array(n).fill(t), mode);
+            }
+         }
+      };
+      const add_pair = (pool) => {
+         for (const t of shuffle(pool)) {
+            if (take([t, t])) {
+               loose.push(t, t);
+               return true;
+            }
+         }
+         return false;
+      };
+      const roll = rng();
+      if (roll < 0.007) {
+         const pair = pick(ORPHANS);
+         take(ORPHANS);
+         take([pair]);
+         loose.push(...ORPHANS, pair);
+         const er = rng();
+         if (er < 0.08) {
+            const t = pick(range(27).filter((x) => !ORPHANS.includes(x)));
+            try_meld([t, t, t, t], rng() < 0.5 ? "dark_kong" : "open_kong");
+         } else if (er < 0.35) {
+            const t = pick(shuffle(range(34)).filter((x) => counts[x] <= 1));
+            try_meld([t, t, t], "concealed");
+         } else {
+            const s = rand(3);
+            const r = rng() < 0.35 ? pick([0, 6]) : rand(7);
+            try_meld([s * 9 + r, s * 9 + r + 1, s * 9 + r + 2], "concealed");
+         }
+      } else if (roll < 0.02) {
+         const or = rng();
+         let sets;
+         if (or < 0.05) {
+            const s = pick(ODD_SETS);
+            sets = [s, s, s];
+         } else if (or < 0.15) {
+            sets = shuffle([
+               [0, 3, 6],
+               [1, 4, 7],
+               [2, 5, 8],
+            ]);
+         } else {
+            sets = [pick(ODD_SETS), pick(ODD_SETS), pick(ODD_SETS)];
+         }
+         const tiles16 = [...sets.flatMap((ts, s) => ts.map((r) => s * 9 + r)), ...range(7).map((k) => 27 + k)];
+         const pair = pick(tiles16);
+         if (take(tiles16) && take([pair])) loose.push(...tiles16, pair);
+      } else if (roll < 0.045) {
+         const lr = rng();
+         let pool;
+         if (lr < 0.03) {
+            const s = rand(3);
+            pool = range(9).map((r) => s * 9 + r);
+         } else if (lr < 0.12) {
+            const s = rand(3);
+            pool = [...range(9).map((r) => s * 9 + r), ...range(7).map((k) => 27 + k)];
+         } else {
+            pool = range(34);
+         }
+         const order = shuffle(pool);
+         const t0 = order[0];
+         if (take([t0, t0, t0])) {
+            loose.push(t0, t0, t0);
+            let idx = 1;
+            if (rng() < 0.12 && idx < order.length) {
+               const t1 = order[idx++];
+               if (take([t1, t1, t1, t1])) loose.push(t1, t1, t1, t1);
+            }
+            while (loose.length < 17 && idx < order.length) {
+               const t = order[idx++];
+               if (take([t, t])) loose.push(t, t);
+            }
+         }
+      } else if (roll < 0.105) {
+         const pool = rng() < 0.08 ? ORPHANS : range(34);
+         const n_fixed = rng() < 0.15 ? 0 : pick([1, 2, 2, 3, 3, 4]);
+         const mode_at = (i) =>
+            i >= n_fixed ? "concealed" : rng() < 0.05 ? "open_kong" : rng() < 0.08 ? "dark_kong" : "open";
+         fill_melds(pool, mode_at, 0);
+         add_pair(pool);
+      } else if (roll < 0.2) {
+         const s = rand(3);
+         const pure = rng() < 0.2;
+         const suit_tiles = range(9).map((r) => s * 9 + r);
+         const honors = range(7).map((k) => 27 + k);
+         const pool = pure ? suit_tiles : [...suit_tiles, ...honors];
+         const n_fixed = rng() < 0.28 ? 0 : pick([1, 1, 2, 2, 3, 4]);
+         const mode_at = (i) =>
+            i >= n_fixed ? "concealed" : rng() < 0.04 ? "open_kong" : rng() < 0.06 ? "dark_kong" : "open";
+         if (!pure) {
+            const ht = pick(honors);
+            const m0 = mode_at(0);
+            try_meld(Array(m0.endsWith("_kong") ? 4 : 3).fill(ht), m0);
+            const r = rand(7);
+            const m1 = mode_at(1);
+            try_meld([s * 9 + r, s * 9 + r + 1, s * 9 + r + 2], m1.endsWith("_kong") ? "open" : m1);
+         }
+         fill_melds(pool, mode_at, 0.72);
+         add_pair(pool);
+      } else if (roll < 0.44) {
+         const mode_at = () => (rng() < 0.015 ? "dark_kong" : "concealed");
+         if (rng() < 0.28) {
+            const mr = rng();
+            if (mr < 0.5) {
+               const r = rand(7);
+               const suits =
+                  rng() < 0.15
+                     ? shuffle([0, 1, 2])
+                     : rng() < 0.35
+                       ? [rand(3), rand(3)]
+                       : shuffle([0, 1, 2]).slice(0, 2);
+               for (const s of suits) try_meld([s * 9 + r, s * 9 + r + 1, s * 9 + r + 2], "concealed");
+            } else if (mr < 0.8) {
+               const d = pick([1, 2]);
+               const start = rand(7 - 2 * d);
+               const same = rng() < 0.35;
+               const suits = same ? Array(3).fill(rand(3)) : shuffle([0, 1, 2]);
+               for (let i = 0; i < 3; i++) {
+                  const base = suits[i] * 9 + start + i * d;
+                  try_meld([base, base + 1, base + 2], "concealed");
+               }
+            } else if (mr < 0.93) {
+               const suits = shuffle([0, 1, 2]);
+               for (let i = 0; i < 3; i++)
+                  try_meld([suits[i] * 9 + i * 3, suits[i] * 9 + i * 3 + 1, suits[i] * 9 + i * 3 + 2], "concealed");
+            } else {
+               const s = rand(3);
+               for (const r of [0, 3, 6]) try_meld([s * 9 + r, s * 9 + r + 1, s * 9 + r + 2], "concealed");
+            }
+         }
+         fill_melds(range(34), mode_at, 0.82);
+         add_pair(range(34));
+      } else {
+         const n_fixed = pick([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 5]);
+         const mode_at = (i) =>
+            i >= n_fixed
+               ? "concealed"
+               : n_fixed === 5
+                 ? "open"
+                 : rng() < 0.04
+                   ? "open_kong"
+                   : rng() < 0.06
+                     ? "dark_kong"
+                     : "open";
+         fill_melds(range(34), mode_at, 0.78);
+         add_pair(range(34));
+      }
+      if (loose.length + fixed.length * 3 !== 17 || !loose.length) continue;
+      const flowers = range(8)
+         .map((i) => 34 + i)
+         .filter(() => rng() < 0.16);
+      const wi = rand(loose.length);
+      const win = loose[wi];
+      const standing = sorted_tiles(loose.filter((_, i) => i !== wi));
+      const code = [
+         pack_codes(flowers),
+         ...fixed.map((g) => (g.open ? `[${pack_codes(g.shown)}]` : `{${pack_codes(g.shown)}}`)),
+         pack_codes(standing),
+         `/ ${TILE_CODES[win]}`,
+      ]
+         .filter(Boolean)
+         .join(" ");
+      try {
+         const parsed = parse_hand(code);
+         const tiles = sorted_tiles(parsed.loose);
+         const can_sp = parsed.size === 17 && parsed.fixed.every((g) => g.tiles.length === 4);
+         const sp_tiles = can_sp ? sorted_tiles([...tiles, ...parsed.fixed.flatMap((g) => g.tiles.slice(0, 3))]) : [];
+         if ((can_sp && get_special(sp_tiles, parsed.fixed.length > 0)) || !split_tiles(tiles).next().done)
+            return code;
+      } catch {}
+   }
+   throw Error("無法生成有效隨機手牌");
 }

@@ -27,19 +27,6 @@ function make_tile(t, action, label, opts = {}) {
   el.onclick = action;
   return el;
 }
-function pack_codes(tiles) {
-  const out = [];
-  for (let i = 0; i < tiles.length; ) {
-    const unit = tiles[i] >= 34 ? 'q' : 'mpsf'[suit(tiles[i])];
-    let digits = '';
-    while (i < tiles.length && (tiles[i] >= 34 ? 'q' : 'mpsf'[suit(tiles[i])]) === unit) {
-      digits += tiles[i] >= 34 ? tiles[i] - 33 : rank(tiles[i]);
-      i++;
-    }
-    out.push(digits + unit);
-  }
-  return out.join(' ');
-}
 function meld_glyphs(group) {
   const tiles = group.shown ?? group.tiles;
   if (!group.open) return `${BACK_GLYPH}${GLYPHS[tiles[1]]}${GLYPHS[tiles[2]]}${BACK_GLYPH}`;
@@ -379,19 +366,28 @@ $('code').onbeforeinput = () => {
   previous = $('code').value;
 };
 $('undo').onclick = () => change_input(previous);
-function load_example(example) {
+function clear_hand() {
   $('only').checked = false;
   $('only').onchange();
   $('base').checked = $('banker').checked = true;
   $('self').checked = $('ready').checked = false;
   $('seat').selectedIndex = $('round').selectedIndex = 0;
   $('dealer').value = 0;
-  change_input(example ? '123456789m 234p 678s 5p / 5p' : '');
+  change_input('');
   reset_adjustments();
   set_mode('手牌');
 }
-$('example').onclick = () => load_example(true);
-$('clear').onclick = () => load_example(false);
+function deal_random() {
+  if ($('only').checked) {
+    $('only').checked = false;
+    $('only').onchange();
+  }
+  let next = random_hand();
+  for (let i = 0; i < 5 && next === $('code').value; i++) next = random_hand();
+  change_input(next);
+}
+$('random').onclick = deal_random;
+$('clear').onclick = clear_hand;
 $('edit').onclick = () => $('editor').showModal();
 $('close').onclick = () => $('editor').close();
 $('restore').onclick = () => {
@@ -433,4 +429,7 @@ $('file').onchange = async () => {
     $('rule_error').textContent = e.message;
   }
 };
-load_example(true);
+clear_hand();
+deal_random();
+previous = $('code').value;
+$('undo').disabled = true;

@@ -653,6 +653,8 @@ test('「/」分隔食糊牌、未滿張不誤標糊牌及錯誤攔截', () => {
 
 test('計番明細右上牌型標示嚦咕嚦咕簡作嚦咕（餘處維持全稱）及頁尾署名', () => {
   const page = read('web/page.html');
+  assert.ok(!page.includes('id="example"'));
+  assert.ok(page.includes('<button id="random">隨機</button>'));
   assert.ok(page.includes('<span><span id="book"></span> · <small>(c)ryawszn</small></span>'));
   assert.ok(page.includes('rel="icon"') && page.includes('data:image/svg+xml,'));
 
@@ -750,12 +752,33 @@ test('計番明細右上牌型標示嚦咕嚦咕簡作嚦咕（餘處維持全�
     Set,
     Number,
     String,
+    Math,
     Error,
     URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
     Blob: class {},
     setTimeout,
   });
   for (const file of ['rules', 'hand', 'app']) vm.runInContext(read(`web/${file}.js`), ctx, { filename: file });
+
+  const first = get('code').value;
+  assert.ok(first.includes('/'));
+  assert.notEqual(get('total').textContent, '—');
+  assert.ok(Number(get('total').textContent) > 0);
+  assert.equal(get('undo').disabled, true);
+
+  get('random').onclick();
+  const second = get('code').value;
+  assert.notEqual(second, first);
+  assert.ok(second.includes('/'));
+  assert.ok(Number(get('total').textContent) > 0);
+  assert.equal(get('undo').disabled, false);
+
+  get('undo').onclick();
+  assert.equal(get('code').value, first);
+
+  get('clear').onclick();
+  assert.equal(get('code').value, '');
+  assert.equal(get('total').textContent, '—');
 
   get('code').value = '2p 2p 3m 3m 4p 4p 4p 5s 5s 4s 4s 5f 5f 6f 6f 4f / 4f';
   get('ready').checked = true;
@@ -778,4 +801,40 @@ test('計番明細右上牌型標示嚦咕嚦咕簡作嚦咕（餘處維持全�
   const manualLabels = get('manual').children.map((el) => el.children[0].textContent);
   assert.ok(manualLabels.includes('嚦咕嚦咕 · 40'));
   assert.ok(!manualLabels.includes('嚦咕 · 40'));
+});
+
+test('隨機手牌涵蓋一般糊、副露、槓、花牌及三種特殊牌型且全數可計番', () => {
+  let s = 123456789;
+  const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const seen = new Set();
+  const kinds = new Map();
+  let openCount = 0;
+  let darkKongCount = 0;
+  let flowerTotal = 0;
+  for (let i = 0; i < 1000; i++) {
+    const code = random_hand(rng);
+    seen.add(code);
+    assert.ok(code.includes('/'), code);
+    const parsed = parse_hand(code);
+    assert.equal(parsed.size, 17, code);
+    const res = calc(code);
+    assert.ok(res.total > 0, code);
+    kinds.set(res.kind, (kinds.get(res.kind) ?? 0) + 1);
+    if (code.includes('[')) openCount++;
+    if (code.includes('{')) darkKongCount++;
+    flowerTotal += parsed.flowers.length;
+  }
+  const nFive = kinds.get('五坎') ?? 0;
+  const nLikGu = (kinds.get('嚦咕嚦咕') ?? 0) + (kinds.get('雙食（嚦咕＋五坎）') ?? 0);
+  const nOdd = kinds.get('十六不搭') ?? 0;
+  const nThirteen = kinds.get('十三么') ?? 0;
+  const avgFlowers = flowerTotal / 1000;
+
+  assert.ok(seen.size >= 850, `unique=${seen.size}`);
+  assert.ok(openCount > 500, `openCount=${openCount}`);
+  assert.ok(darkKongCount > 0, 'missing dark kongs');
+  assert.ok(nFive >= 900, `五坎=${nFive}`);
+  assert.ok(nLikGu > 0 && nOdd > 0 && nThirteen > 0, JSON.stringify([...kinds]));
+  assert.ok(nLikGu > nThirteen && nThirteen <= 25, `嚦咕=${nLikGu} 十三么=${nThirteen}`);
+  assert.ok(avgFlowers >= 0.9 && avgFlowers <= 1.7, `avgFlowers=${avgFlowers}`);
 });
