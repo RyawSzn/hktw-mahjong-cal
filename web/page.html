@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+  <head>
+    <meta charset="utf-8" />
+    <title>港式台牌計番器</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23105947'/%3E%3Crect%20x='15'%20y='10'%20width='38'%20height='46'%20rx='6'%20fill='%230b4036'/%3E%3Crect%20x='12'%20y='7'%20width='38'%20height='46'%20rx='6'%20fill='%23fffefa'%20stroke='%230b4036'%20stroke-width='2'/%3E%3Crect%20x='20'%20y='20'%20width='22'%20height='14'%20rx='2'%20fill='none'%20stroke='%23ab362d'%20stroke-width='4.2'%20stroke-linejoin='round'/%3E%3Cline%20x1='31'%20y1='13'%20x2='31'%20y2='46'%20stroke='%23ab362d'%20stroke-width='4.5'%20stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <meta name="theme-color" content="#105947" />
+    <meta
+      name="claude:search"
+      content="港式十六張麻雀計番器。輸入牌碼或點選牌鍵，自動拆牌並詳列番數明細；支援自訂 .mj 番數表。"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <style>
+      /* 左方牌枱及鍵盤，右方逐項核對番數的計分紙。 */
+      :root {
+        --felt: #105947;
+        --deep: #0b4036;
+        --ink: #152f2b;
+        --muted: #506963;
+        --paper: #fffefa;
+        --bg: #edf2ef;
+        --line: #cfddd6;
+        --gold: #ffdf88;
+        --red: #ab362d;
+        --blue: #22538d;
+        --body: system-ui, 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+        --display: 'Noto Serif CJK TC', 'Songti TC', serif;
+        --mono: ui-monospace, Consolas, monospace;
+        color-scheme: light;
+      }
+      @font-face {
+        font-family: Mahjong;
+        src: url(data:font/otf;base64,FONT_DATA);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        padding-block: 1.25rem 3rem;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        background: var(--bg);
+        color: var(--ink);
+        font: 1rem/1.55 var(--body);
+        font-variant-numeric: tabular-nums;
+      }
+      body > header,
+      main,
+      footer {
+        max-width: 70rem;
+        margin: auto;
+      }
+      header,
+      .line,
+      .row,
+      .action {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+      }
+      header,
+      .line,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding-bottom: 1.15rem;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: 800 clamp(1.18rem, 3vw, 1.75rem) var(--display);
+        letter-spacing: 0.05em;
+      }
+      h2 {
+        font-size: 1.1rem;
+      }
+      small,
+      .hint,
+      footer {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .mark {
+        color: var(--red);
+        font:
+          2.75rem/1 Mahjong,
+          serif;
+      }
+      button,
+      select,
+      input,
+      textarea,
+      .file {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: 0.5rem;
+        padding: 0.46rem 0.7rem;
+      }
+      button,
+      select,
+      summary,
+      .file,
+      input[type='checkbox'] {
+        cursor: pointer;
+      }
+      button:hover,
+      .file:hover {
+        border-color: var(--felt);
+        background: var(--bg);
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      summary:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+      }
+      button.primary,
+      button[aria-pressed='true'] {
+        background: var(--felt);
+        border-color: var(--felt);
+        color: var(--paper);
+      }
+      input[type='checkbox'] {
+        width: 1.1rem;
+        height: 1.1rem;
+        accent-color: var(--felt);
+        vertical-align: middle;
+      }
+      label {
+        white-space: nowrap;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 2.1fr) minmax(17rem, 1fr);
+        gap: 1.25rem;
+        align-items: start;
+      }
+      .desk,
+      aside,
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--paper);
+        overflow: hidden;
+      }
+      .mat {
+        padding: 1.15rem 1.35rem;
+        background: var(--felt);
+        color: var(--paper);
+      }
+      .mat .hint,
+      .mat small {
+        color: var(--bg);
+      }
+      .mat button:not(.tile) {
+        font-size: 0.88rem;
+        padding: 0.3rem 0.65rem;
+        background: var(--deep);
+        color: var(--paper);
+        border-color: transparent;
+      }
+      .mat button:focus-visible,
+      .mat input:focus-visible {
+        outline-color: var(--gold);
+      }
+      #code {
+        font: 1rem/1.7 var(--mono);
+        width: 100%;
+        background: var(--deep);
+        border: 1px solid color-mix(in srgb, var(--paper) 30%, transparent);
+        color: var(--paper);
+      }
+      #code::placeholder {
+        color: var(--line);
+      }
+      .decomp-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.32rem;
+        flex-wrap: wrap;
+      }
+      #rack {
+        display: grid;
+        gap: 0.55rem;
+        margin: 0.85rem 0 1rem;
+        min-height: 3.7rem;
+        container-type: inline-size;
+      }
+      .rack-zone {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+      }
+      .rack-zone + .rack-zone {
+        padding-top: 0.55rem;
+        border-top: 1px dashed color-mix(in srgb, var(--paper) 24%, transparent);
+      }
+      .zone-tag {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        padding: 0.16rem 0.42rem;
+        border-radius: 0.28rem;
+        background: var(--deep);
+        color: var(--bg);
+        align-self: center;
+      }
+      .zone-body {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        flex: 1;
+      }
+      .chunk {
+        display: flex;
+        gap: 2px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+      }
+      .chunk.meld {
+        flex-wrap: nowrap;
+      }
+      .chunk.flowers:has(+ .chunk.meld) {
+        padding-right: 0.55rem;
+        border-right: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+      }
+      .tile {
+        font:
+          clamp(1.65rem, 4.9vw, 3.6rem)/1 Mahjong,
+          serif;
+        display: grid;
+        place-content: center;
+        color: var(--ink);
+        padding: 0;
+        border: 0;
+        background: var(--paper);
+        border-radius: 0.26rem;
+        box-shadow: 0 3px 0 var(--line);
+        overflow: hidden;
+      }
+      .tile[data-suit='0'],
+      .tile[data-t='31'] {
+        color: var(--red);
+      }
+      .tile[data-suit='1'],
+      .tile[data-suit='4'] {
+        color: var(--blue);
+      }
+      .tile[data-suit='2'],
+      .tile[data-t='32'] {
+        color: var(--felt);
+      }
+      button.tile:hover:not(:disabled) {
+        background: var(--gold);
+        transform: translateY(-2px);
+      }
+      #rack .tile {
+        font-size: clamp(2rem, 6.1cqw, 3.45rem);
+        width: 0.76em;
+        height: 1em;
+      }
+      #rack .win {
+        box-shadow:
+          0 0 0 2.5px #ef4444,
+          0 3px 0 #9f1d1d;
+        margin: 0 3px 0 0.35rem;
+      }
+      .sub {
+        padding: 1.1rem 1.35rem;
+      }
+      .sub + .sub,
+      .sub + details,
+      details + details {
+        border-top: 1px solid var(--line);
+      }
+      .action {
+        gap: 0.43rem;
+      }
+      .controls {
+        display: flex;
+        gap: 0.7rem 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .controls select,
+      #dealer {
+        padding: 0.25rem 0.38rem;
+      }
+      #dealer {
+        width: 3.1rem;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: 2rem repeat(9, 1fr);
+        gap: 0.5rem 0.35rem;
+        margin-top: 0.9rem;
+        align-items: center;
+        container-type: inline-size;
+      }
+      .keys .tile {
+        font-size: clamp(1.4rem, 11.2cqw, 4.1rem);
+        height: 1em;
+        width: 0.76em;
+        justify-self: center;
+      }
+      .keys b {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      #modes button {
+        font-size: 0.88rem;
+        padding: 0.34rem 0.72rem;
+      }
+      .hint {
+        margin-top: 0.5rem;
+      }
+      summary {
+        font-weight: 600;
+      }
+      aside {
+        position: sticky;
+        top: 1rem;
+        padding: 1.3rem;
+      }
+      #total {
+        font: 700 3.85rem/1.1 var(--display);
+        color: var(--felt);
+        overflow-wrap: anywhere;
+      }
+      #unit {
+        font-weight: 700;
+        font-size: 1.2rem;
+      }
+      #score {
+        padding: 0.55rem 0 0.85rem;
+        border-bottom: 2px solid var(--ink);
+        margin-bottom: 0.4rem;
+      }
+      .row {
+        padding: 0.55rem 0;
+        gap: 0.3rem;
+        border-bottom: 1px dashed var(--line);
+        overflow-wrap: anywhere;
+      }
+      .row span {
+        flex: 1;
+      }
+      .row small {
+        display: block;
+      }
+      .row b {
+        font-family: var(--mono);
+      }
+      .tier {
+        margin-top: 0.75rem;
+        padding: 0.2rem 0.5rem;
+        background: var(--bg);
+        border-left: 3px solid var(--felt);
+        border-radius: 0 0.3rem 0.3rem 0;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      #items .tier:first-child {
+        margin-top: 0.35rem;
+      }
+      #items .row:has(+ .tier),
+      #items .row:last-child {
+        border-bottom: 0;
+      }
+      .minus,
+      .error {
+        color: var(--red);
+      }
+      .error {
+        margin: 0.6rem 0;
+        overflow-wrap: anywhere;
+      }
+      #decomp,
+      .decomp-list {
+        display: grid;
+        gap: 0.45rem;
+      }
+      #decomp {
+        margin: 0.7rem 0 0.45rem;
+      }
+      .decomp-sec + .decomp-sec {
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--line);
+      }
+      .decomp-tag {
+        display: inline-block;
+        margin-bottom: 0.25rem;
+        padding: 0.1rem 0.4rem;
+        border-radius: 0.25rem;
+        background: var(--bg);
+        font-size: 0.74rem;
+        font-weight: 700;
+      }
+      .decomp-row + .decomp-row {
+        padding-top: 0.45rem;
+        border-top: 1px dashed var(--line);
+      }
+      #decomp span {
+        font:
+          2rem/1.12 Mahjong,
+          serif;
+        font-variant-ligatures: common-ligatures;
+        color: var(--deep);
+        overflow-wrap: anywhere;
+      }
+      #explanation,
+      #waits {
+        background: var(--bg);
+        padding: 0.65rem 0.8rem;
+        margin-top: 0.8rem;
+        border-radius: 0.4rem;
+        font-size: 0.9rem;
+        color: var(--deep);
+      }
+      #waits {
+        border: 1px solid var(--line);
+        margin-top: 0.55rem;
+      }
+      aside details {
+        padding: 0.8rem 0;
+      }
+      #manual {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: 0 1rem;
+        max-height: 24rem;
+        overflow: auto;
+        margin-top: 0.65rem;
+      }
+      #manual .row {
+        font-size: 0.9rem;
+      }
+      #manual select {
+        max-width: 45%;
+        padding: 0.32rem;
+      }
+      #search {
+        width: 100%;
+        margin: 0.65rem 0;
+      }
+      dialog {
+        width: min(52rem, 94vw);
+        max-height: 90dvh;
+        overflow: auto;
+        color: var(--ink);
+        padding: 1.4rem;
+      }
+      dialog::backdrop {
+        background: rgb(10 34 30/0.55);
+      }
+      textarea {
+        width: 100%;
+        height: 44vh;
+        white-space: pre;
+        font: 0.95rem/1.65 var(--mono);
+        margin: 0.9rem 0;
+        resize: vertical;
+      }
+      footer {
+        padding-top: 1rem;
+      }
+      footer small {
+        font-size: 0.78rem;
+      }
+      footer p {
+        white-space: pre-wrap;
+      }
+      a {
+        color: var(--felt);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 850px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          position: static;
+        }
+        header {
+          gap: 0.5rem;
+        }
+        .mat,
+        .sub,
+        aside {
+          padding: 1rem;
+        }
+        .keys {
+          grid-template-columns: 1.2rem repeat(9, 1fr);
+          gap: 0.6rem 0.15rem;
+        }
+        #total {
+          font-size: 3rem;
+        }
+        .keys .tile {
+          font-size: clamp(1.25rem, 12.1cqw, 4.1rem);
+        }
+        .mark {
+          font-size: 2.1rem;
+        }
+        header button {
+          font-size: 0.8rem;
+          padding: 0.42rem;
+        }
+        .controls {
+          font-size: 0.91rem;
+        }
+        #modes button {
+          padding: 0.34rem 0.52rem;
+        }
+        #rack .tile {
+          font-size: clamp(1.9rem, 12cqw, 3.1rem);
+        }
+      }
+      /* 字型基線偏低，底邊要留位。 */
+      .tile {
+        padding-bottom: 0.34em;
+        font-variant-ligatures: common-ligatures;
+      }
+      #rack .tile {
+        padding-bottom: 0.34em;
+      }
+      #rack .tile.side {
+        width: 1em;
+        height: 0.76em;
+        padding-bottom: 0.58em;
+      }
+      #rack .tile.back {
+        color: var(--felt);
+        background: color-mix(in srgb, var(--paper) 88%, var(--bg));
+      }
+      #rack .chunk {
+        align-items: flex-end;
+      }
+      #decomp {
+        padding-bottom: 0.4rem;
+      }
+      @media (max-width: 850px) {
+        #score {
+          display: flex;
+          gap: 0.6rem;
+          align-items: baseline;
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="action">
+        <span class="mark" aria-hidden="true">🀄</span>
+        <h1>港式台牌計番器</h1>
+      </div>
+      <button id="edit">編輯番表 .mj</button>
+    </header>
+    <main>
+      <div class="desk">
+        <section class="mat">
+          <div class="line">
+            <h2>手牌 <small id="count"></small></h2>
+            <div class="action">
+              <button id="example">例牌</button><button id="undo">復原</button
+              ><button id="clear">清空</button>
+            </div>
+          </div>
+          <div id="rack"></div>
+          <input
+            id="code"
+            aria-label="牌碼"
+            placeholder="123456789m 234p 678s 5p / 5p"
+            spellcheck="false"
+            autocapitalize="none"
+            autocomplete="off"
+            maxlength="300"
+          />
+          <div class="hint" id="hint">門前與手牌分列；紅框者為食糊牌（以「/」分隔）。點選牌張即可移除，副露則整組移除。</div>
+        </section>
+        <section class="sub controls">
+          <label><input type="checkbox" id="base" checked /> 計底</label
+          ><label><input type="checkbox" id="banker" checked /> 莊番</label
+          ><label><input type="checkbox" id="ready" /> 聽牌（叮）</label
+          ><label><input type="checkbox" id="self" /> 自摸</label>
+          <label
+            >連莊
+            <input type="number" min="0" max="30" id="dealer" value="0" title="0 為起莊無連莊（1 番），每連一莊遞加 2 番"
+          /></label>
+          <label
+            >位風
+            <select id="seat"></select></label
+          ><label
+            >圈風
+            <select id="round"></select
+          ></label>
+        </section>
+        <section class="sub">
+          <div class="line">
+            <div id="modes" class="action"></div>
+            <small id="modehint"></small>
+          </div>
+          <div class="keys" id="keys"></div>
+        </section>
+        <details class="sub">
+          <summary>牌碼輸入說明</summary>
+          <p class="hint">
+            萬 m、筒 p、索 s；番子 f／h（東南西北中發白）；字牌 z（東南西北白發中）；花牌
+            q／*（春夏秋冬梅蘭菊竹）。數字可連寫或逐張記之，如 123m 與 1m2m3m 皆可。
+          </p>
+          <p class="hint">
+            上 [123m]、碰 [111p]、明槓 [9999s]、暗槓 {2222m}。以「/」分隔食糊牌（如 123456789m
+            234p 678s 5p / 5p）；若未置「/」而滿十七張，則取末張非花牌為食糊牌。每槓作三張計，花牌另計。勾選「莊番」時，連莊填
+            0 為起莊無連莊（1 番），每連一莊遞加 2 番。
+          </p>
+        </details>
+        <details class="sub" id="extra">
+          <summary id="extra_title">補充番種</summary>
+          <p class="hint">牌面無從判別之番種，可於此處自選。若勾選「僅計所選項目」，則毋須輸入手牌，可逕行試算規則。</p>
+          <div class="controls">
+            <label><input type="checkbox" id="only" /> 僅計所選項目</label
+            ><label><input type="checkbox" id="all" /> 顯示全部番種</label
+            ><button id="reset">重設調整</button>
+          </div>
+          <input id="search" type="search" placeholder="搜尋番種，如：搶槓、門摸" aria-label="搜尋番種" />
+          <div id="manual"></div>
+        </details>
+      </div>
+      <aside aria-live="polite">
+        <div class="line">
+          <h2>計番明細</h2>
+          <small id="kind"></small>
+        </div>
+        <div id="score">
+          <span id="total">—</span> <span id="unit">番</span>
+          <p id="bonus" class="hint"></p>
+        </div>
+        <p id="error" class="error"></p>
+        <div id="items"></div>
+        <p id="explanation" hidden></p>
+        <details id="excluded">
+          <summary id="excluded_title"></summary>
+          <div id="skipped"></div>
+        </details>
+        <details id="shape" open>
+          <summary>拆牌及叫糊</summary>
+          <div id="decomp"></div>
+          <p id="waits" hidden></p>
+        </details>
+        <button id="adjust">補充番種</button>
+      </aside>
+    </main>
+    <dialog id="editor">
+      <div class="line">
+        <h2>番數表 · .mj</h2>
+        <button id="close">關閉</button>
+      </div>
+      <p class="hint">「:」觸發條件，「&」俱立，「|」任一，「~」否定，「?」手動，「!」整項不計。</p>
+      <textarea id="source" aria-label="規則原始碼" spellcheck="false" wrap="off">RULE_DATA</textarea>
+      <div class="action">
+        <button id="apply" class="primary">套用規則</button><button id="save">下載 .mj</button
+        ><button id="load">載入 .mj</button><button id="append">合併 .mj</button
+        ><input type="file" id="file" accept=".mj,text/plain" multiple hidden /><button id="restore">
+          還原預設草稿
+        </button>
+      </div>
+      <p id="rule_error" role="alert" class="error"></p>
+      <p class="hint">套用後將重設手動調整。重啟頁面即復歸預設番表，離頁前請先下載留存；合併檔案時番種名稱須互異。</p>
+    </dialog>
+    <footer>
+      <div class="line">
+        <span><span id="book"></span> · <small>(c)ryawszn</small></span>
+        <details>
+          <summary>I.Mahjong-HK · 字型授權</summary>
+          <a href="https://github.com/SyaoranHinata/I.Mahjong">一點麻雀</a>
+          <p>FONT_LICENSE</p>
+        </details>
+      </div>
+    </footer>
+    <script>
+      /* SCRIPTS */
+    </script>
+  </body>
+</html>
