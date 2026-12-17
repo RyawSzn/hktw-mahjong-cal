@@ -1,2 +1,4 @@
 .gravitas/
-.orca
+.orca/
+
+.token-savior-cache.json

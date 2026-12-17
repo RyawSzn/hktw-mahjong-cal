@@ -123,17 +123,15 @@ function draw_hand() {
     const zone = make('div', '', 'rack-zone hand');
     zone.append(make('span', '手牌', 'zone-tag'));
     const body = make('div', '', 'zone-body');
-    if (standing.length) {
-      const st = make('div', '', 'chunk standing');
-      for (const [i, t] of standing.entries())
-        st.append(make_tile(t, () => remove('standing', i), '移除手牌 '));
-      body.append(st);
-    }
+    const st = make('div', '', 'chunk standing');
+    for (const [i, t] of standing.entries())
+      st.append(make_tile(t, () => remove('standing', i), '移除手牌 '));
     if (win !== undefined) {
       const tile = make_tile(win, () => remove('win', 0), '移除食糊牌 ');
       tile.classList.add('win');
-      body.append(tile);
+      st.append(tile);
     }
+    body.append(st);
     zone.append(body);
     $('rack').append(zone);
   }

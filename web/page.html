@@ -36,6 +36,9 @@
       @font-face {
         font-family: Mahjong;
         src: url(data:font/otf;base64,FONT_DATA);
+        ascent-override: 123.975%;
+        descent-override: 12.012%;
+        line-gap-override: 0%;
       }
       * {
         box-sizing: border-box;
@@ -236,7 +239,7 @@
       }
       .chunk {
         display: flex;
-        gap: 2px;
+        gap: 0.58rem 2px;
         flex-wrap: wrap;
         align-items: flex-end;
       }
@@ -253,6 +256,7 @@
           serif;
         display: grid;
         place-content: center;
+        flex: 0 0 auto;
         color: var(--ink);
         padding: 0;
         border: 0;
@@ -278,15 +282,28 @@
         transform: translateY(-2px);
       }
       #rack .tile {
-        font-size: clamp(2.12rem, calc((100cqw - 6.3rem) / 13.05), 3.75rem);
+        font-size: clamp(2.12rem, calc((100cqw - 6.45rem) / 13.05), 3.75rem);
         width: 0.76em;
         height: 1em;
       }
       #rack .win {
-        box-shadow:
-          0 0 0 2.5px #ef4444,
-          0 3px 0 #9f1d1d;
-        margin: 0 3px 0 0.3rem;
+        position: relative;
+        overflow: visible;
+        margin-inline: 2.2px;
+      }
+      #rack .win::after {
+        content: '';
+        position: absolute;
+        inset: -2.2px -2.2px -5.2px;
+        border: 1.7px solid #ff6b6b;
+        border-radius: calc(0.26rem + 2.2px);
+        pointer-events: none;
+      }
+      #rack .win:focus-visible {
+        outline-offset: 5px;
+      }
+      #rack .tile + .win {
+        margin-left: 0.35rem;
       }
       .sub {
         padding: 1.05rem 1.35rem;
@@ -540,21 +557,18 @@
           padding: 0.34rem 0.52rem;
         }
         #rack .tile {
-          font-size: clamp(2.02rem, 12.8cqw, 3.38rem);
+          font-size: clamp(1.75rem, calc((100cqw - 4.3rem) / 6.9), 2.95rem);
         }
       }
-      /* 字型基線偏低，底邊要留位。 */
+      /* 字型基線偏低且字面右伸 0.032em，底邊及右邊留位以置中牌面。 */
       .tile {
-        padding-bottom: 0.34em;
+        padding: 0 0.032em 0.375em 0;
         font-variant-ligatures: common-ligatures;
-      }
-      #rack .tile {
-        padding-bottom: 0.34em;
       }
       #rack .tile.side {
         width: 1em;
         height: 0.76em;
-        padding-bottom: 0.58em;
+        padding: 0 0.032em 0.58em 0;
       }
       #rack .tile.back {
         color: var(--felt);

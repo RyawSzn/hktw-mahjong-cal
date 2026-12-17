@@ -908,9 +908,16 @@ test("計番明細右上牌型標示嚦咕嚦咕簡作嚦咕（餘處維持全�
 
    get("code").value = "[5555f] [6666f] [7777f] 123m 234p 5s / 5s";
    ctx.render();
-   const redSide = get("rack").querySelectorAll("button")[0];
+   const rackButtons = get("rack").querySelectorAll("button");
+   const redSide = rackButtons[0];
    assert.equal(redSide.className, "tile side");
    assert.equal(redSide.textContent, "5f-");
+   const winBtn = rackButtons.find((b) => b.className.includes("win"));
+   assert.equal(winBtn.parentElement.className, "chunk standing");
+   assert.ok(page.includes("ascent-override: 123.975%;"));
+   assert.ok(page.includes("#rack .win::after"));
+   assert.ok(page.includes("padding: 0 0.032em 0.375em 0;"));
+   assert.ok(!page.includes("inset 0 0 0"));
    assert.ok(get("decomp").textContent.includes("5f-5f5f5f"));
 });
 
