@@ -725,10 +725,10 @@
 大五門齊 = 15 ! 小五門齊 # 五門各具一組順子或刻子
 小七門齊 = 15 ! 小五門齊、大五門齊 # 小五門齊兼兩系列花牌各至少一張
 大七門齊 = 20 ! 小七門齊、小五門齊、大五門齊 # 大五門齊兼兩系列花牌各至少一張
-缺一門 = 5 ! 無字、無字花 # 無番子，且缺萬、筒、索其中一門（可計無字花大平）
-斷么九 = 5 ! 無字、無字花 # 無么九牌（一九牌及番子）（可計無字花大平）
-缺五 = 10 ! 無字、無字花 # 無番子及五萬、五筒、五索（可計無字花大平）
-三缺 = 30 : 斷么九 &amp; 缺一門 &amp; 缺五 ! 斷么九、缺一門、缺五、無字、無字花 # 兼備斷么九、缺一門及缺五（可計無字花大平）
+缺一門 = 5 ! 無字 # 無番子，且缺萬、筒、索其中一門（可計無字花）
+斷么九 = 5 ! 無字 # 無么九牌（一九牌及番子）（可計無字花）
+缺五 = 10 ! 無字 # 無番子及五萬、五筒、五索（可計無字花）
+三缺 = 30 : 斷么九 &amp; 缺一門 &amp; 缺五 ! 斷么九、缺一門、缺五、無字 # 兼備斷么九、缺一門及缺五（可計無字花）
 混帶么 = 30 ! 缺五 # 所有面子及眼皆帶么九或番子，且有番子
 全帶么 = 60 ! 無字、缺五、混帶么 # 所有面子及眼皆帶么九，且無番子
 花么 = 80 ! 混帶么、缺五、對對糊 # 僅由么九及番子組成刻子與眼，且有番子
@@ -1227,9 +1227,15 @@ function score_rules(book, facts, overrides = {}) {
          points = parseFloat(value) * n;
          detail = n > 1 ? `× ${n}` : "";
       } else {
-         points = (n - n_dark) * light + n_dark * (dark ?? light);
+         const n_light = n - n_dark;
+         points = n_light * light + n_dark * (dark ?? light);
          if (n > 1) detail = `× ${n}`;
-         if (dark !== undefined && n_dark) detail += n === 1 ? "暗" : `（${n_dark} 暗）`;
+         if (dark !== undefined) {
+            if (n === 1) detail = n_dark ? "暗" : "明";
+            else if (!n_dark) detail += "（明）";
+            else if (!n_light) detail += "（暗）";
+            else detail += `（${n_light} 明、${n_dark} 暗）`;
+         }
       }
       hits.set(name, { name, points, detail, rule });
    }

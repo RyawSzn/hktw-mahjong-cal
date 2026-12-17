@@ -381,11 +381,11 @@ test("全相逢、全步高（五順連續遞增）與雙般高、連環套、�
       30,
    );
 });
-test("三缺／缺門不計無字花但計無字花大平、3–7 連對、通天清／雜龍", () => {
+test("三缺／缺門不計無字但計無字花及無字花大平、3–7 連對、通天清／雜龍", () => {
    const threeMissing = calc("222m 333m 444p 666p 777p 88m", { base: false });
    assert.equal(threeMissing.items.find((i) => i.name === "三缺").points, 30);
    assert.ok(!names(threeMissing).includes("無字"));
-   assert.ok(!names(threeMissing).includes("無字花"));
+   assert.ok(names(threeMissing).includes("無字花"));
    assert.ok(names(calc("123m 678m 234p 789s 234s 99p")).includes("無字花大平"));
 
    const noFive = calc("123m 678m 234p 789s 234s 99p");
@@ -955,7 +955,7 @@ test("非自摸食出銃完成之坎或眼一律作明計（四歸、八歸、�
    assert.equal(shotFour1.total, 22);
    const four1Open = shotFour1.items.find((i) => i.name === "四歸一");
    assert.equal(four1Open.points, 5);
-   assert.equal(four1Open.detail, "");
+   assert.equal(four1Open.detail, "明");
 
    const selfFour1 = calc("136q [456p] [222f] 33334m 99p 444f / 5m", { banker: true, self: true });
    assert.equal(selfFour1.total, 28);
@@ -994,5 +994,17 @@ test("非自摸食出銃完成之坎或眼一律作明計（四歸、八歸、�
 
    const dup = calc("12233456789m 234s 55p / 1m", { self: false });
    assert.equal(dup.items.find((i) => i.name === "清龍").points, 20);
+   assert.equal(dup.items.find((i) => i.name === "清龍").detail, "暗");
    assert.equal(dup.items.find((i) => i.name === "一般高").points, 5);
+   assert.equal(dup.items.find((i) => i.name === "一般高").detail, "明");
+
+   const dt = (text, name, self) => calc(text, { self }).items.find((i) => i.name === name).detail;
+   assert.equal(dt("123m 12m 456p 789s 111f 55p / 3m", "一般高", false), "明");
+   assert.equal(dt("123m 12m 456p 789s 111f 55p / 3m", "一般高", true), "暗");
+   assert.equal(dt("123m 12p 456s 789s 111f 55p / 3p", "相逢", false), "明");
+   assert.equal(dt("123m 12p 456s 789s 111f 55p / 3p", "相逢", true), "暗");
+
+   assert.equal(score_rules(book, { 相逢: [false, false] }).items[0].detail, "× 2（明）");
+   assert.equal(score_rules(book, { 相逢: [true, true] }).items[0].detail, "× 2（暗）");
+   assert.equal(score_rules(book, { 清龍: [false, true] }).items[0].detail, "× 2（1 明、1 暗）");
 });

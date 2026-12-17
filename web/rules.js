@@ -336,9 +336,15 @@ function score_rules(book, facts, overrides = {}) {
          points = parseFloat(value) * n;
          detail = n > 1 ? `× ${n}` : "";
       } else {
-         points = (n - n_dark) * light + n_dark * (dark ?? light);
+         const n_light = n - n_dark;
+         points = n_light * light + n_dark * (dark ?? light);
          if (n > 1) detail = `× ${n}`;
-         if (dark !== undefined && n_dark) detail += n === 1 ? "暗" : `（${n_dark} 暗）`;
+         if (dark !== undefined) {
+            if (n === 1) detail = n_dark ? "暗" : "明";
+            else if (!n_dark) detail += "（明）";
+            else if (!n_light) detail += "（暗）";
+            else detail += `（${n_light} 明、${n_dark} 暗）`;
+         }
       }
       hits.set(name, { name, points, detail, rule });
    }
