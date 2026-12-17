@@ -16,8 +16,10 @@ function make(tag, text = '', cls = '') {
   el.className = cls;
   return el;
 }
+const tile_glyph = (t, side = false) =>
+  side ? `${TILE_CODES[t]}-` : t === 31 ? TILE_CODES[t] : GLYPHS[t];
 function make_tile(t, action, label, opts = {}) {
-  const glyph = opts.back ? BACK_GLYPH : opts.side ? `${GLYPHS[t]}-` : GLYPHS[t];
+  const glyph = opts.back ? BACK_GLYPH : tile_glyph(t, opts.side);
   const cls = ['tile', opts.side ? 'side' : '', opts.back ? 'back' : ''].filter(Boolean).join(' ');
   const el = make('button', glyph, cls);
   el.dataset.suit = t >= 34 ? 4 : suit(t);
@@ -29,8 +31,8 @@ function make_tile(t, action, label, opts = {}) {
 }
 function meld_glyphs(group) {
   const tiles = group.shown ?? group.tiles;
-  if (!group.open) return `${BACK_GLYPH}${GLYPHS[tiles[1]]}${GLYPHS[tiles[2]]}${BACK_GLYPH}`;
-  return `${GLYPHS[tiles[0]]}-${tiles.slice(1).map((t) => GLYPHS[t]).join('')}`;
+  if (!group.open) return `${BACK_GLYPH}${tile_glyph(tiles[1])}${tile_glyph(tiles[2])}${BACK_GLYPH}`;
+  return `${tile_glyph(tiles[0], true)}${tiles.slice(1).map((t) => tile_glyph(t)).join('')}`;
 }
 function change_input(text) {
   previous = $('code').value;
@@ -243,7 +245,7 @@ function render() {
         const front = make('div', '', 'decomp-sec');
         front.append(make('small', '門前', 'decomp-tag'));
         const frow = make('div', '', 'decomp-row');
-        if (hand.flowers.length) frow.append(make('span', hand.flowers.map((t) => GLYPHS[t]).join('')));
+        if (hand.flowers.length) frow.append(make('span', hand.flowers.map((t) => tile_glyph(t)).join('')));
         for (const g of hand.fixed) frow.append(make('span', meld_glyphs(g)));
         front.append(frow);
         const back = make('div', '', 'decomp-sec');
@@ -252,7 +254,7 @@ function render() {
         for (const groups of result.decomps) {
           const row = make('div', '', 'decomp-row');
           for (const group of groups.slice(hand.fixed.length))
-            row.append(make('span', group.map((t) => GLYPHS[t]).join('')));
+            row.append(make('span', group.map((t) => tile_glyph(t)).join('')));
           list.append(row);
         }
         back.append(list);
@@ -260,7 +262,7 @@ function render() {
       } else {
         for (const groups of result.decomps) {
           const row = make('div', '', 'decomp-row');
-          for (const group of groups) row.append(make('span', group.map((t) => GLYPHS[t]).join('')));
+          for (const group of groups) row.append(make('span', group.map((t) => tile_glyph(t)).join('')));
           $('decomp').append(row);
         }
       }

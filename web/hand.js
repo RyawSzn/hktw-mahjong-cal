@@ -210,11 +210,11 @@ function find_waits(hand, special = "") {
 }
 
 // 每種番內只可使用同一面子一次；同樣組數時優先暗組。
-function count_sets(groups, length, predicate) {
+function count_sets(groups, length, predicate, is_dark = (g) => !g.open) {
    const candidates = [...choose(groups, length)].filter((set) =>
       predicate(set.map((g) => g.tiles[0]).sort((a, b) => a - b)),
    );
-   const flags = (set) => set.every((g) => !g.open);
+   const flags = (set) => set.every(is_dark);
    const result = candidates.map((set) => [flags(set)]);
    if (length === 2)
       for (const [a, b] of choose(candidates, 2)) {
@@ -391,14 +391,14 @@ function get_special_facts(hand, kind, waits, options, all_tiles = sorted_tiles(
 function get_basic(hand, options, groups, eye, winner, waits) {
    const chows = groups.filter((g) => is_chow(g.tiles));
    const pungs = groups.filter((g) => !is_chow(g.tiles));
-   const all = [...groups, { tiles: [eye, eye], open: false }];
+   const eye_group = { tiles: [eye, eye], open: false };
+   const all = [...groups, eye_group];
+   const is_dark = (g) => !g.open && (options.self || g !== (winner ?? eye_group));
    const winds = pungs.filter((g) => g.tiles[0] >= 27 && g.tiles[0] < 31);
    const dragons = pungs.filter((g) => g.tiles[0] >= 31);
    const nums = pungs.filter((g) => g.tiles[0] < 27);
    const n_kong = pungs.filter((g) => g.tiles.length === 4).length;
-   const n_dark = pungs.filter(
-      (g) => g.tiles.length === 4 || (!g.open && (g !== winner || options.self)),
-   ).length;
+   const n_dark = pungs.filter((g) => g.tiles.length === 4 || is_dark(g)).length;
    const is_eye = winner === null;
    const narrow =
       is_eye ||
@@ -494,12 +494,11 @@ function get_basic(hand, options, groups, eye, winner, waits) {
    facts.大三色連刻 = best_mc[1];
    facts.小三色連刻 = best_mc[2];
    facts.老少碰 = count_sets(nums, 2, ([a, b]) => b - a === 8 && suit(a) === suit(b)).length;
-   const eye_group = all.at(-1);
    const four_entries = range(34)
       .filter((t) => hand.counts[t] === 4)
       .map((t) => ({ t, gs: all.filter((g) => g.tiles.includes(t)) }))
       .filter(({ gs }) => gs.length > 1);
-   const dark_four = ({ t, gs }) => gs.every((g) => !g.open) && (t !== hand.win || options.self);
+   const dark_four = ({ gs }) => gs.every(is_dark);
    const eight_ways = [...choose(four_entries, 2)].filter(([{ gs: a }, { gs: b }]) => {
       const u = unique([...a, ...b]);
       return u.length === 3 && !u.includes(eye_group);
@@ -514,16 +513,16 @@ function get_basic(hand, options, groups, eye, winner, waits) {
    const four_fours = four_entries.filter((e) => e.gs.length === 4);
    facts.四歸四 = four_fours.map(dark_four);
    const chow_buckets = unique(chows.map((g) => g.tiles[0])).map((t) =>
-      chows.filter((g) => g.tiles[0] === t).sort((a, b) => Number(a.open) - Number(b.open)),
+      chows.filter((g) => g.tiles[0] === t).sort((a, b) => Number(!is_dark(a)) - Number(!is_dark(b))),
    );
    const four_b = chow_buckets.find((b) => b.length === 4);
    const three_b = chow_buckets.find((b) => b.length === 3);
    const two_bs = chow_buckets.filter((b) => b.length === 2);
-   if (four_b) facts.四般高 = [four_b.every((g) => !g.open)];
-   if (three_b) facts.三般高 = [three_b.every((g) => !g.open)];
-   if (two_bs.length === 2) facts.雙般高 = [two_bs.flat().every((g) => !g.open)];
-   else if (two_bs.length === 1) facts.一般高 = [two_bs[0].every((g) => !g.open)];
-   const sets = (n, check) => count_sets(chows, n, check);
+   if (four_b) facts.四般高 = [four_b.every(is_dark)];
+   if (three_b) facts.三般高 = [three_b.every(is_dark)];
+   if (two_bs.length === 2) facts.雙般高 = [two_bs.flat().every(is_dark)];
+   else if (two_bs.length === 1) facts.一般高 = [two_bs[0].every(is_dark)];
+   const sets = (n, check) => count_sets(chows, n, check, is_dark);
    facts.相逢 = sets(2, same_rank);
    facts.三相逢 = sets(3, same_rank);
    facts.全相逢 =

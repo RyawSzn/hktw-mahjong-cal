@@ -54,7 +54,7 @@
       body > header,
       main,
       footer {
-        max-width: 70rem;
+        max-width: 72.75rem;
         margin: auto;
       }
       header,
@@ -97,6 +97,7 @@
         font:
           2.75rem/1 Mahjong,
           serif;
+        font-variant-ligatures: common-ligatures;
       }
       button,
       select,
@@ -151,7 +152,7 @@
       }
       main {
         display: grid;
-        grid-template-columns: minmax(0, 2.1fr) minmax(17rem, 1fr);
+        grid-template-columns: minmax(0, 2.18fr) minmax(17rem, 1fr);
         gap: 1.25rem;
         align-items: start;
       }
@@ -164,7 +165,7 @@
         overflow: hidden;
       }
       .mat {
-        padding: 1.15rem 1.35rem;
+        padding: 1.3rem 1.38rem;
         background: var(--felt);
         color: var(--paper);
       }
@@ -201,9 +202,9 @@
       }
       #rack {
         display: grid;
-        gap: 0.55rem;
-        margin: 0.85rem 0 1rem;
-        min-height: 3.7rem;
+        gap: 0.66rem;
+        margin: 0.96rem 0 1.1rem;
+        min-height: 4.45rem;
         container-type: inline-size;
       }
       .rack-zone {
@@ -213,14 +214,14 @@
         flex-wrap: wrap;
       }
       .rack-zone + .rack-zone {
-        padding-top: 0.55rem;
+        padding-top: 0.66rem;
         border-top: 1px dashed color-mix(in srgb, var(--paper) 24%, transparent);
       }
       .zone-tag {
-        font-size: 0.75rem;
+        font-size: 0.81rem;
         font-weight: 700;
         letter-spacing: 0.06em;
-        padding: 0.16rem 0.42rem;
+        padding: 0.19rem 0.47rem;
         border-radius: 0.28rem;
         background: var(--deep);
         color: var(--bg);
@@ -229,7 +230,7 @@
       .zone-body {
         display: flex;
         align-items: flex-end;
-        gap: 0.45rem;
+        gap: 0.4rem;
         flex-wrap: wrap;
         flex: 1;
       }
@@ -277,7 +278,7 @@
         transform: translateY(-2px);
       }
       #rack .tile {
-        font-size: clamp(2rem, 6.1cqw, 3.45rem);
+        font-size: clamp(2.12rem, calc((100cqw - 6.3rem) / 13.05), 3.75rem);
         width: 0.76em;
         height: 1em;
       }
@@ -285,10 +286,10 @@
         box-shadow:
           0 0 0 2.5px #ef4444,
           0 3px 0 #9f1d1d;
-        margin: 0 3px 0 0.35rem;
+        margin: 0 3px 0 0.3rem;
       }
       .sub {
-        padding: 1.1rem 1.35rem;
+        padding: 1.05rem 1.35rem;
       }
       .sub + .sub,
       .sub + details,
@@ -314,13 +315,13 @@
       .keys {
         display: grid;
         grid-template-columns: 2rem repeat(9, 1fr);
-        gap: 0.5rem 0.35rem;
-        margin-top: 0.9rem;
+        gap: 0.46rem 0.33rem;
+        margin-top: 0.82rem;
         align-items: center;
         container-type: inline-size;
       }
       .keys .tile {
-        font-size: clamp(1.4rem, 11.2cqw, 4.1rem);
+        font-size: clamp(1.36rem, 10.6cqw, 3.8rem);
         height: 1em;
         width: 0.76em;
         justify-self: center;
@@ -517,13 +518,13 @@
         }
         .keys {
           grid-template-columns: 1.2rem repeat(9, 1fr);
-          gap: 0.6rem 0.15rem;
+          gap: 0.55rem 0.15rem;
         }
         #total {
           font-size: 3rem;
         }
         .keys .tile {
-          font-size: clamp(1.25rem, 12.1cqw, 4.1rem);
+          font-size: clamp(1.22rem, 11.6cqw, 3.8rem);
         }
         .mark {
           font-size: 2.1rem;
@@ -539,7 +540,7 @@
           padding: 0.34rem 0.52rem;
         }
         #rack .tile {
-          font-size: clamp(1.9rem, 12cqw, 3.1rem);
+          font-size: clamp(2.02rem, 12.8cqw, 3.38rem);
         }
       }
       /* 字型基線偏低，底邊要留位。 */
@@ -578,7 +579,7 @@
   <body>
     <header>
       <div class="action">
-        <span class="mark" aria-hidden="true">🀄</span>
+        <span class="mark" aria-hidden="true">5f</span>
         <h1>港式台牌計番器</h1>
       </div>
       <button id="edit">編輯番表 .mj</button>
@@ -597,7 +598,7 @@
           <input
             id="code"
             aria-label="牌碼"
-            placeholder="123456789m 234p 678s 5p / 5p"
+            placeholder="萬m 筒p 索s 字f 花q · 如 1q [234m] [666p] {5555f} 345678s 2p / 2p"
             spellcheck="false"
             autocapitalize="none"
             autocomplete="off"
@@ -636,8 +637,8 @@
             q／*（春夏秋冬梅蘭菊竹）。數字可連寫或逐張記之，如 123m 與 1m2m3m 皆可。
           </p>
           <p class="hint">
-            上 [123m]、碰 [111p]、明槓 [9999s]、暗槓 {2222m}。以「/」分隔食糊牌（如 123456789m
-            234p 678s 5p / 5p）；若未置「/」而滿十七張，則取末張非花牌為食糊牌。每槓作三張計，花牌另計。勾選「莊番」時，連莊填
+            上 [123m]、碰 [111p]、明槓 [9999s]、暗槓 {2222m}。以「/」分隔食糊牌（如 1q [234m] [666p] {5555f}
+            345678s 2p / 2p）；若未置「/」而滿十七張，則取末張非花牌為食糊牌。每槓作三張計，花牌另計。勾選「莊番」時，連莊填
             0 為起莊無連莊（1 番），每連一莊遞加 2 番。
           </p>
         </details>
@@ -1518,11 +1519,11 @@ function find_waits(hand, special = "") {
 }
 
 // 每種番內只可使用同一面子一次；同樣組數時優先暗組。
-function count_sets(groups, length, predicate) {
+function count_sets(groups, length, predicate, is_dark = (g) => !g.open) {
    const candidates = [...choose(groups, length)].filter((set) =>
       predicate(set.map((g) => g.tiles[0]).sort((a, b) => a - b)),
    );
-   const flags = (set) => set.every((g) => !g.open);
+   const flags = (set) => set.every(is_dark);
    const result = candidates.map((set) => [flags(set)]);
    if (length === 2)
       for (const [a, b] of choose(candidates, 2)) {
@@ -1699,14 +1700,14 @@ function get_special_facts(hand, kind, waits, options, all_tiles = sorted_tiles(
 function get_basic(hand, options, groups, eye, winner, waits) {
    const chows = groups.filter((g) => is_chow(g.tiles));
    const pungs = groups.filter((g) => !is_chow(g.tiles));
-   const all = [...groups, { tiles: [eye, eye], open: false }];
+   const eye_group = { tiles: [eye, eye], open: false };
+   const all = [...groups, eye_group];
+   const is_dark = (g) => !g.open && (options.self || g !== (winner ?? eye_group));
    const winds = pungs.filter((g) => g.tiles[0] >= 27 && g.tiles[0] < 31);
    const dragons = pungs.filter((g) => g.tiles[0] >= 31);
    const nums = pungs.filter((g) => g.tiles[0] < 27);
    const n_kong = pungs.filter((g) => g.tiles.length === 4).length;
-   const n_dark = pungs.filter(
-      (g) => g.tiles.length === 4 || (!g.open && (g !== winner || options.self)),
-   ).length;
+   const n_dark = pungs.filter((g) => g.tiles.length === 4 || is_dark(g)).length;
    const is_eye = winner === null;
    const narrow =
       is_eye ||
@@ -1802,12 +1803,11 @@ function get_basic(hand, options, groups, eye, winner, waits) {
    facts.大三色連刻 = best_mc[1];
    facts.小三色連刻 = best_mc[2];
    facts.老少碰 = count_sets(nums, 2, ([a, b]) => b - a === 8 && suit(a) === suit(b)).length;
-   const eye_group = all.at(-1);
    const four_entries = range(34)
       .filter((t) => hand.counts[t] === 4)
       .map((t) => ({ t, gs: all.filter((g) => g.tiles.includes(t)) }))
       .filter(({ gs }) => gs.length > 1);
-   const dark_four = ({ t, gs }) => gs.every((g) => !g.open) && (t !== hand.win || options.self);
+   const dark_four = ({ gs }) => gs.every(is_dark);
    const eight_ways = [...choose(four_entries, 2)].filter(([{ gs: a }, { gs: b }]) => {
       const u = unique([...a, ...b]);
       return u.length === 3 && !u.includes(eye_group);
@@ -1822,16 +1822,16 @@ function get_basic(hand, options, groups, eye, winner, waits) {
    const four_fours = four_entries.filter((e) => e.gs.length === 4);
    facts.四歸四 = four_fours.map(dark_four);
    const chow_buckets = unique(chows.map((g) => g.tiles[0])).map((t) =>
-      chows.filter((g) => g.tiles[0] === t).sort((a, b) => Number(a.open) - Number(b.open)),
+      chows.filter((g) => g.tiles[0] === t).sort((a, b) => Number(!is_dark(a)) - Number(!is_dark(b))),
    );
    const four_b = chow_buckets.find((b) => b.length === 4);
    const three_b = chow_buckets.find((b) => b.length === 3);
    const two_bs = chow_buckets.filter((b) => b.length === 2);
-   if (four_b) facts.四般高 = [four_b.every((g) => !g.open)];
-   if (three_b) facts.三般高 = [three_b.every((g) => !g.open)];
-   if (two_bs.length === 2) facts.雙般高 = [two_bs.flat().every((g) => !g.open)];
-   else if (two_bs.length === 1) facts.一般高 = [two_bs[0].every((g) => !g.open)];
-   const sets = (n, check) => count_sets(chows, n, check);
+   if (four_b) facts.四般高 = [four_b.every(is_dark)];
+   if (three_b) facts.三般高 = [three_b.every(is_dark)];
+   if (two_bs.length === 2) facts.雙般高 = [two_bs.flat().every(is_dark)];
+   else if (two_bs.length === 1) facts.一般高 = [two_bs[0].every(is_dark)];
+   const sets = (n, check) => count_sets(chows, n, check, is_dark);
    facts.相逢 = sets(2, same_rank);
    facts.三相逢 = sets(3, same_rank);
    facts.全相逢 =
@@ -2363,8 +2363,10 @@ function make(tag, text = '', cls = '') {
   el.className = cls;
   return el;
 }
+const tile_glyph = (t, side = false) =>
+  side ? `${TILE_CODES[t]}-` : t === 31 ? TILE_CODES[t] : GLYPHS[t];
 function make_tile(t, action, label, opts = {}) {
-  const glyph = opts.back ? BACK_GLYPH : opts.side ? `${GLYPHS[t]}-` : GLYPHS[t];
+  const glyph = opts.back ? BACK_GLYPH : tile_glyph(t, opts.side);
   const cls = ['tile', opts.side ? 'side' : '', opts.back ? 'back' : ''].filter(Boolean).join(' ');
   const el = make('button', glyph, cls);
   el.dataset.suit = t >= 34 ? 4 : suit(t);
@@ -2376,8 +2378,8 @@ function make_tile(t, action, label, opts = {}) {
 }
 function meld_glyphs(group) {
   const tiles = group.shown ?? group.tiles;
-  if (!group.open) return `${BACK_GLYPH}${GLYPHS[tiles[1]]}${GLYPHS[tiles[2]]}${BACK_GLYPH}`;
-  return `${GLYPHS[tiles[0]]}-${tiles.slice(1).map((t) => GLYPHS[t]).join('')}`;
+  if (!group.open) return `${BACK_GLYPH}${tile_glyph(tiles[1])}${tile_glyph(tiles[2])}${BACK_GLYPH}`;
+  return `${tile_glyph(tiles[0], true)}${tiles.slice(1).map((t) => tile_glyph(t)).join('')}`;
 }
 function change_input(text) {
   previous = $('code').value;
@@ -2590,7 +2592,7 @@ function render() {
         const front = make('div', '', 'decomp-sec');
         front.append(make('small', '門前', 'decomp-tag'));
         const frow = make('div', '', 'decomp-row');
-        if (hand.flowers.length) frow.append(make('span', hand.flowers.map((t) => GLYPHS[t]).join('')));
+        if (hand.flowers.length) frow.append(make('span', hand.flowers.map((t) => tile_glyph(t)).join('')));
         for (const g of hand.fixed) frow.append(make('span', meld_glyphs(g)));
         front.append(frow);
         const back = make('div', '', 'decomp-sec');
@@ -2599,7 +2601,7 @@ function render() {
         for (const groups of result.decomps) {
           const row = make('div', '', 'decomp-row');
           for (const group of groups.slice(hand.fixed.length))
-            row.append(make('span', group.map((t) => GLYPHS[t]).join('')));
+            row.append(make('span', group.map((t) => tile_glyph(t)).join('')));
           list.append(row);
         }
         back.append(list);
@@ -2607,7 +2609,7 @@ function render() {
       } else {
         for (const groups of result.decomps) {
           const row = make('div', '', 'decomp-row');
-          for (const group of groups) row.append(make('span', group.map((t) => GLYPHS[t]).join('')));
+          for (const group of groups) row.append(make('span', group.map((t) => tile_glyph(t)).join('')));
           $('decomp').append(row);
         }
       }
