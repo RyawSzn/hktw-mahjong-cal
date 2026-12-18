@@ -523,8 +523,28 @@ function get_basic(hand, options, groups, eye, winner, waits) {
    if (two_bs.length === 2) facts.雙般高 = [two_bs.flat().every(is_dark)];
    else if (two_bs.length === 1) facts.一般高 = [two_bs[0].every(is_dark)];
    const sets = (n, check) => count_sets(chows, n, check, is_dark);
-   facts.相逢 = sets(2, same_rank);
-   facts.三相逢 = sets(3, same_rank);
+   const tri_sets = [...choose(chows, 3)].filter((set) =>
+      same_rank(set.map((g) => g.tiles[0])),
+   );
+   if (tri_sets.length) {
+      let best_tri = null;
+      for (const tri of tri_sets) {
+         const t_dark = tri.every(is_dark);
+         const rem = count_sets(
+            chows.filter((g) => !tri.includes(g)),
+            2,
+            same_rank,
+            is_dark,
+         );
+         const score = (t_dark ? 15 : 10) + rem.reduce((s, d) => s + (d ? 5 : 3), 0);
+         if (!best_tri || score > best_tri.score) best_tri = { t_dark, rem, score };
+      }
+      facts.三相逢 = [best_tri.t_dark];
+      facts.相逢 = best_tri.rem;
+   } else {
+      facts.三相逢 = [];
+      facts.相逢 = sets(2, same_rank);
+   }
    facts.全相逢 =
       chows.length === 5 &&
       chows.every((g) => chows.some((h) => g !== h && rank(h.tiles[0]) === rank(g.tiles[0])));
@@ -534,7 +554,11 @@ function get_basic(hand, options, groups, eye, winner, waits) {
       return (
          unique(by_r.map(suit)).length === 3 &&
          by_r.every(
-            (t, i) => !i || (rank(t) === rank(by_r[i - 1]) + d && suit(t) !== suit(by_r[i - 1])),
+            (t, i) =>
+               !i ||
+               (rank(t) === rank(by_r[i - 1]) + d &&
+                  suit(t) !== suit(by_r[i - 1]) &&
+                  (i < 2 || suit(t) !== suit(by_r[i - 2]))),
          )
       );
    };
@@ -549,7 +573,11 @@ function get_basic(hand, options, groups, eye, winner, waits) {
    facts.雜連環套 = sets(3, mixed_step(2));
    facts.雜金門橋 = sets(4, mixed_step(2));
    const chow_ranks = chows.map((g) => rank(g.tiles[0])).sort((a, b) => a - b);
-   facts.全步高 = chows.length === 5 && is_consecutive(chow_ranks);
+   facts.全步高 =
+      chows.length === 5 &&
+      is_consecutive(chow_ranks) &&
+      !facts.清五步高.length &&
+      !facts.雜五步高.length;
    const three_suits = (ts) => unique(ts.map(suit)).length === 3;
    facts.連六 = sets(2, (ts) => same_suit(ts) && ts[1] - ts[0] === 3);
    facts.雜龍 = sets(3, (ts) => three_suits(ts) && sorted_tiles(ts.map(rank)).join("") === "147");

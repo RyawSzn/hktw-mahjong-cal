@@ -329,24 +329,54 @@ test("八仙過海（未補花花糊／已補花兩台花）、純滿庭芳、�
       200,
    );
 });
-test("全相逢、全步高（五順連續遞增）與雙般高、連環套、金門橋", () => {
+test("全相逢（另計明暗相逢）、全步高（三組五順連步且排除清／雜五步）與雜五步 ABCAB", () => {
    const sisters1 = calc("123m 123p 123s 456m 456p 99s", { base: false });
    assert.equal(sisters1.items.find((i) => i.name === "全相逢").points, 25);
    assert.equal(sisters1.items.find((i) => i.name === "三相逢").points, 15);
+   assert.equal(sisters1.items.find((i) => i.name === "相逢").points, 5);
+   assert.equal(sisters1.items.find((i) => i.name === "相逢").detail, "暗");
    assert.equal(sisters1.items.find((i) => i.name === "無字花大平").points, 15);
    assert.ok(!names(sisters1).includes("平糊"));
-   assert.ok(!names(sisters1).includes("相逢"));
    assert.deepEqual(sisters1.deductions, []);
+
+   const triOnly = calc("123m 123p 123s 456m 789s 99p", { base: false });
+   assert.equal(triOnly.items.find((i) => i.name === "三相逢").points, 15);
+   assert.ok(!names(triOnly).includes("相逢"));
 
    const sisters2 = calc("123m 123m 123m 456m 456p 99s", { base: false });
    assert.equal(sisters2.items.find((i) => i.name === "全相逢").points, 25);
    assert.equal(sisters2.items.find((i) => i.name === "三般高").points, 60);
+   assert.equal(sisters2.items.find((i) => i.name === "相逢").points, 5);
+   assert.equal(sisters2.items.find((i) => i.name === "相逢").detail, "暗");
    assert.equal(sisters2.items.find((i) => i.name === "無字花大平").points, 15);
 
    const sisters3 = calc("123m 123m 123m 456p 456p 99s", { base: false });
    assert.equal(sisters3.items.find((i) => i.name === "全相逢").points, 25);
    assert.equal(sisters3.items.find((i) => i.name === "三般高").points, 60);
    assert.equal(sisters3.items.find((i) => i.name === "一般高").points, 10);
+
+   const openSisters = calc("[123m] 123p 123s [456m] 456p 99s", { base: false });
+   assert.equal(openSisters.items.find((i) => i.name === "全相逢").points, 25);
+   assert.equal(openSisters.items.find((i) => i.name === "三相逢").points, 10);
+   assert.equal(openSisters.items.find((i) => i.name === "三相逢").detail, "明");
+   assert.equal(openSisters.items.find((i) => i.name === "相逢").points, 3);
+   assert.equal(openSisters.items.find((i) => i.name === "相逢").detail, "明");
+
+   const ronSisters = calc("123m 123p 123s 45m 456p 99s / 6m", { base: false, self: false });
+   assert.equal(ronSisters.items.find((i) => i.name === "全相逢").points, 25);
+   assert.equal(ronSisters.items.find((i) => i.name === "三相逢").points, 15);
+   assert.equal(ronSisters.items.find((i) => i.name === "三相逢").detail, "暗");
+   assert.equal(ronSisters.items.find((i) => i.name === "相逢").points, 3);
+   assert.equal(ronSisters.items.find((i) => i.name === "相逢").detail, "明");
+
+   const mixedLightDarkSisters = calc("[123m] 123p 456m 456m 456s 9p / 9p", {
+      base: false,
+      self: true,
+   });
+   assert.equal(mixedLightDarkSisters.items.find((i) => i.name === "全相逢").points, 25);
+   assert.equal(mixedLightDarkSisters.items.find((i) => i.name === "一般高").points, 10);
+   assert.equal(mixedLightDarkSisters.items.find((i) => i.name === "相逢").points, 8);
+   assert.equal(mixedLightDarkSisters.items.find((i) => i.name === "相逢").detail, "× 2（1 明、1 暗）");
 
    const allStep = calc("123m 234m 345m 456p 567s 99p", { base: false });
    assert.equal(allStep.items.find((i) => i.name === "全步高").points, 25);
@@ -355,14 +385,41 @@ test("全相逢、全步高（五順連續遞增）與雙般高、連環套、�
    assert.equal(allStep.items.find((i) => i.name === "無字花大平").points, 15);
    assert.deepEqual(allStep.deductions, []);
 
+   for (const hand of [
+      "123m 234p 345m 456s 567p 99s",
+      "234m 345p 456s 567p 678m 99s",
+      "345m 456p 567s 678m 789s 99p",
+      "123m 234p 345m 456p 567s 99s",
+   ]) {
+      const res = calc(hand, { base: false });
+      assert.equal(res.items.find((i) => i.name === "全步高").points, 25, hand);
+      assert.ok(!names(res).includes("雜五步高"), hand);
+      assert.ok(!names(res).includes("清五步高"), hand);
+   }
+   assert.ok(!names(calc("234m 345p 456s 567p 678m 99s")).includes("雜四步高"));
+   assert.equal(
+      calc("345m 456p 567s 678m 789s 99p").items.find((i) => i.name === "雜四步高").points,
+      30,
+   );
+
    assert.ok(!names(calc("123m 234m 345m 234p 345s 99p")).includes("全步高"));
    assert.ok(!names(calc("123m 234m 345m 789p 789s 99p")).includes("全步高"));
    const fiveStep = calc("123m 234m 345m 456m 567m 99p", { base: false });
    assert.equal(fiveStep.items.find((i) => i.name === "清五步高").points, 200);
    assert.ok(!names(fiveStep).includes("全步高"));
-   const mixedFive = calc("123m 234p 345s 456m 567p 99s", { base: false });
-   assert.equal(mixedFive.items.find((i) => i.name === "雜五步高").points, 80);
-   assert.ok(!names(mixedFive).includes("全步高"));
+   for (const [hand, pts] of [
+      ["123m 234p 345s 456m 567p 99s", 80],
+      ["234s 345m 456p 567s 678m 99p", 80],
+      ["[345p] 456s 567m 678p 789s 99m", 40],
+   ]) {
+      const res = calc(hand, { base: false });
+      assert.equal(res.items.find((i) => i.name === "雜五步高").points, pts, hand);
+      assert.ok(!names(res).includes("全步高"), hand);
+   }
+
+   const abac = calc("123m 234p 345m 456s 999p 99s", { base: false });
+   assert.ok(!names(abac).includes("雜四步高"));
+   assert.equal(abac.items.find((i) => i.name === "雜三步高").points, 10);
 
    assert.equal(
       calc("123m 123m 456p 456p 789s 99m").items.find((i) => i.name === "雙般高").points,
@@ -756,7 +813,7 @@ test("計番明細右上牌型標示嚦咕嚦咕簡作嚦咕（餘處維持全�
    assert.ok(page.includes('<button id="random">隨機</button>'));
    assert.ok(!page.includes("123456789m 234p 678s 5p / 5p"));
    assert.ok(page.includes("萬m 筒p 索s 字f 花q · 如 1q [234m] [666p] {5555f} 345678s 2p / 2p"));
-   assert.ok(page.includes('<span><span id="book"></span> · <small>(c)ryawszn</small></span>'));
+   assert.ok(page.includes('<span><span id="book"></span> · <small>© ryawszn</small></span>'));
    assert.ok(page.includes('rel="icon"') && page.includes("data:image/svg+xml,"));
 
    const nodes = new Map();
