@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const DEFAULT_RULES = $('source').value;
 let book = parse_rules(DEFAULT_RULES),
+  applied_rules = DEFAULT_RULES,
   mode = '手牌',
   overrides = Object.create(null);
 let previous = '',
@@ -163,7 +164,8 @@ function render() {
     $(id).replaceChildren();
   for (const id of ['shape', 'excluded', 'explanation', 'waits']) $(id).hidden = true;
   $('total').textContent = '—';
-  $('book').textContent = `${book.rules.size} 項規則 · 離線計算`;
+  $('book').textContent =
+    `${book.rules.size} 項番種 · ${applied_rules === DEFAULT_RULES ? '中大麻研番表' : '自訂番表'}`;
   $('undo').disabled = previous === $('code').value;
   $('dealer').disabled = manual || !$('banker').checked;
   $('extra_title').textContent =
@@ -397,6 +399,7 @@ $('restore').onclick = () => {
 $('apply').onclick = () => {
   try {
     book = parse_rules($('source').value);
+    applied_rules = $('source').value;
     $('rule_error').textContent = '';
     reset_adjustments();
     $('editor').close();

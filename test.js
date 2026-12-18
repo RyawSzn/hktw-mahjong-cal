@@ -976,6 +976,7 @@ test("計番明細右上牌型標示嚦咕嚦咕簡作嚦咕（餘處維持全�
    assert.ok(page.includes("padding: 0 0.032em 0.375em 0;"));
    assert.ok(!page.includes("inset 0 0 0"));
    assert.ok(get("decomp").textContent.includes("5f-5f5f5f"));
+   assert.equal(get("book").textContent, "156 項番種 · 中大麻研番表");
 });
 
 test("隨機手牌涵蓋一般糊、副露、槓、花牌及三種特殊牌型且全數可計番", () => {
